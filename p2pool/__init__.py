@@ -25,7 +25,7 @@ def _get_version():
         
         root_dir = os.path.abspath(os.path.dirname(sys.argv[0]))
         git_dir = os.path.join(root_dir, '.git')
-        if os.path.exists(git_dir):
+        if os.path.exists(os.path.join(git_dir, 'HEAD')):
             head = open(os.path.join(git_dir, 'HEAD')).read().strip()
             prefix = 'ref: '
             if head.startswith(prefix):

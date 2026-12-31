@@ -242,7 +242,11 @@ class Node(object):
         def poll_header():
             if self.factory.conn.value is None:
                 return
-            handle_header((yield self.factory.conn.value.get_block_header(self.bitcoind_work.value['previous_block'])))
+            try:
+                header = yield self.factory.conn.value.get_block_header(self.bitcoind_work.value['previous_block'])
+            except Exception:
+                return
+            handle_header(header)
         self.bitcoind_work.changed.watch(lambda _: poll_header())
         yield deferral.retry('Error while requesting best block header:')(poll_header)()
         

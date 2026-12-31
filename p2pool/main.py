@@ -236,15 +236,20 @@ def main(args, net, datadir_path, merged_urls, worker_endpoint):
             defer.returnValue(((yield reactor.resolve(host)), port))
         
         addrs = {}
+        _own_ext_host = args.p2pool_external_ip.split(':')[0] if getattr(args, 'p2pool_external_ip', None) else None
         if os.path.exists(os.path.join(datadir_path, 'addrs')):
             try:
                 with open(os.path.join(datadir_path, 'addrs'), 'rb') as f:
                     addrs.update(dict((tuple(k), v) for k, v in json.loads(f.read())))
+                    if _own_ext_host is not None:
+                        addrs = {k: v for k, v in addrs.items() if k[0] != _own_ext_host}
             except:
                 print('error parsing addrs', file=sys.stderr)
         for addr_df in map(parse, net.BOOTSTRAP_ADDRS):
             try:
                 addr = yield addr_df
+                if _own_ext_host is not None and addr[0] == _own_ext_host:
+                    continue
                 if addr not in addrs:
                     addrs[addr] = (0, time.time(), time.time())
             except:

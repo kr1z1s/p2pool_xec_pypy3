@@ -13,6 +13,26 @@ from p2pool import data as p2pool_data
 from p2pool.bitcoin import data as bitcoin_data
 from p2pool.util import deferral, p2protocol, pack, variable
 
+
+
+import socket as _socket_mod
+
+_OWN_HOSTS_CACHE = None
+
+def _is_local_host(host):
+    global _OWN_HOSTS_CACHE
+    if _OWN_HOSTS_CACHE is None:
+        s = {'127.0.0.1', '::1', 'localhost', '0.0.0.0'}
+        try:
+            _s = _socket_mod.socket(_socket_mod.AF_INET, _socket_mod.SOCK_DGRAM)
+            _s.connect(('8.8.8.8', 53))
+            s.add(_s.getsockname()[0])
+            _s.close()
+        except Exception:
+            pass
+        _OWN_HOSTS_CACHE = s
+    return host in _OWN_HOSTS_CACHE or host.startswith('127.')
+
 class PeerMisbehavingError(Exception):
     pass
 
@@ -499,9 +519,12 @@ class ClientFactory(protocol.ClientFactory):
             if len(self.conns) < self.desired_conns and len(self.attempts) < self.max_attempts and self.node.addr_store:
                 (host, port), = self.node.get_good_peers(1)
                 
-                if self._host_to_ident(host) in self.attempts:
+                connected_idents = set(self._host_to_ident(p.transport.getPeer().host) for p in self.conns if getattr(p, 'transport', None) is not None)
+                if self._host_to_ident(host) in self.attempts or self._host_to_ident(host) in connected_idents:
                     pass
                 elif host in self.node.bans and self.node.bans[host] > time.time():
+                    pass
+                elif _is_local_host(host):
                     pass
                 else:
                     #print 'Trying to connect to', host, port
@@ -617,6 +640,8 @@ class Node(object):
     
     def got_addr(self, xxx_todo_changeme, services, timestamp):
         (host, port) = xxx_todo_changeme
+        if self.external_ip is not None and host == str(self.external_ip).split(':')[0]:
+            return
         if (host, port) in self.addr_store:
             old_services, old_first_seen, old_last_seen = self.addr_store[host, port]
             self.addr_store[host, port] = services, old_first_seen, max(old_last_seen, timestamp)
