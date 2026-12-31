@@ -441,7 +441,7 @@ def pubkey_hash_to_address(pubkey_hash, addr_ver, bech32_ver, net):
             thash = '{:x}'.format(pubkey_hash)
             if len(thash) % 2 == 1:
                 thash = '0%s' % thash
-        data = [int(x) for x in bytearray.fromhex(thash)]
+        data = list(bytearray.fromhex(thash)[::-1])
         if getattr(net, 'CASHADDR', net.SYMBOL.lower() in ['bch', 'tbch', 'bsv', 'tbsv']):
             if kind in (2, 3) and not getattr(net, 'CASHADDR_TOKEN_AWARE', False):
                 return None
@@ -523,7 +523,7 @@ def get_bech32_pubkey_hash(address, net):
         raise AddrError
     else:
         prog = bytes(witprog)
-        return int.from_bytes(prog, 'big'), -1, witver | (0x100 if len(prog) == 32 else 0)
+        return int.from_bytes(prog, 'little'), -1, witver | (0x100 if len(prog) == 32 else 0)
 
 def get_cashaddr_pubkey_hash(address, net):
     try:
@@ -545,7 +545,7 @@ def get_cashaddr_pubkey_hash(address, net):
         if len(h) not in (20, 32):
             raise AddrError
         flag = 0x100 if len(h) == 32 else 0
-        return int.from_bytes(h, 'big'), -1, ca_type | flag
+        return int.from_bytes(h, 'little'), -1, ca_type | flag
 # transactions
 
 def get_witness_commitment_hash(witness_root_hash, witness_reserved_value):
@@ -568,7 +568,7 @@ def pubkey_hash_to_script2(pubkey_hash, version, bech32_version, net):
             decoded = '{:x}'.format(pubkey_hash)
             if len(decoded) % 2 == 1:
                 decoded = '0' + decoded
-        ehash = binascii.unhexlify(decoded)
+        ehash = binascii.unhexlify(decoded)[::-1]
         hsize = bytes([len(ehash)])
         if getattr(net, 'CASHADDR', net.SYMBOL.lower() in ['bch', 'tbch', 'bsv', 'tbsv']):
             if kind in (2, 3) and not getattr(net, 'CASHADDR_TOKEN_AWARE', False):
@@ -650,7 +650,7 @@ def script2_to_cashaddress(script2, addr_ver, ca_ver, net):
             ca_type = 1
         else:
             raise ValueError
-        pubkey_hash = int.from_bytes(sub_hash, 'big')
+        pubkey_hash = int.from_bytes(sub_hash, 'little')
         enc_ver = ca_type | flag
         res = pubkey_hash_to_script2(pubkey_hash, addr_ver, enc_ver, net)
         if res != script2:
@@ -677,7 +677,7 @@ def script2_to_bech32_address(script2, addr_ver, bech32_ver, net):
         if witver > 0 and len(prog) != 32:
             raise ValueError
         enc_ver = witver | (0x100 if len(prog) == 32 else 0)
-        pubkey_hash = int.from_bytes(prog, 'big')
+        pubkey_hash = int.from_bytes(prog, 'little')
         res = pubkey_hash_to_script2(pubkey_hash, -1, enc_ver, net)
         if res != script2:
             raise ValueError
