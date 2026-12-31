@@ -194,6 +194,7 @@ Original P2Pool was created by **forrestv**. Significant contributions and maint
 
 This is a Python 3 / PyPy 3 port of P2Pool eCash support. The main differences from the upstream Python 2 P2Pool trees:
 
+- **Fast block-template parsing and low-latency work generation**: modern `getblocktemplate` responses with transaction dictionaries are consumed directly as raw dicts (no Python transaction unpack/re-serialization on the hot path); transaction-id hashes are cached in `txidcache` (rolling 30-minute cache), and parsed template/transaction maps are cached per work template (`_template_cache` in `work.py`) so repeated miner requests and new work do not rebuild the full transaction map each time (with optional native `fastcrypto` merkle acceleration in the Bitcoin-family trees). Together with low-latency stratum socket handling and fresh-work keepalive, this reduces work-generation latency, stale/DOA shares and orphan blocks.
 - **Python 3 / PyPy 3**: full engine port with Python 3.10/PyPy compatibility across P2P, Stratum, RPC, address/script code and tests.
 - **eCash V36 implementation**: dedicated `ECashShare`/`ecash` network profile; consensus-required miner-fund (32%) and staking-reward (10%) reserved outputs; eCash `reserved_outputs` validation; `payout_subsidy` calculation for PPLNS; `getstakingreward`/RTT target handling and Bitcoin ABC RPC compatibility.
 - **eCash units and addresses**: 100 satoshis per XEC (`SATS_PER_COIN=100`), CashAddr (`ecash:`) and P2SH32 handling, strict share-type selection (V36 only on eCash).
