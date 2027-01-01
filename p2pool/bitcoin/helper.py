@@ -6,7 +6,7 @@ from twisted.internet import defer
 import p2pool
 from p2pool.bitcoin import data as bitcoin_data
 import binascii
-from p2pool.util import deferral, jsonrpc, pack
+from p2pool.util import deferral, jsonrpc, pack, block_spool
 txlookup = {}
 
 def parse_supported_softforks(blockchaininfo, dep=None):
@@ -318,7 +318,10 @@ def submit_block_p2p(block, factory, net):
         raise deferral.RetrySilentlyException()
     factory.conn.value.send_block(block=block)
 
-@deferral.retry('Error submitting block: (will retry)', 10, 10)
+def retry_rpc_forever(func, args, label, key, delay=10):
+    return block_spool.retry_rpc_forever(func, args, label, key, delay=delay)
+
+
 @defer.inlineCallbacks
 def submit_block_rpc(block, ignore_failure, bitcoind, bitcoind_work, net):
     segwit_rules = set(['!segwit', 'segwit'])
@@ -327,18 +330,36 @@ def submit_block_rpc(block, ignore_failure, bitcoind, bitcoind_work, net):
     hexed_block = binascii.hexlify(bitcoin_data.block_header_type.pack(block['header'])).decode() + \
                   binascii.hexlify(pack.VarIntType().pack(len(block['txs']))).decode() + \
                   ''.join(block['txs'])
-    if bitcoind_work.value['use_getblocktemplate']:
-        try:
-            result = yield bitcoind.rpc_submitblock(hexed_block + block.get('mweb', bitcoind_work.value.get('mweb', '')))
-        except jsonrpc.Error_for_code(-32601): # Method not found, for older litecoin versions
-            result = yield bitcoind.rpc_getblocktemplate(dict(mode='submit', data=hexed_block))
-        success = result is None
-    else:
-        result = yield bitcoind.rpc_getmemorypool(hexed_block)
-        success = result
+    mweb = block.get('mweb', bitcoind_work.value.get('mweb', ''))
+    block_hash = bitcoin_data.hash256(bitcoin_data.block_header_type.pack(block['header']))
+    spool_key = 'primary-%064x' % block_hash
+    spool_path = block_spool.save_pending(
+        'primary', spool_key,
+        {'hex': hexed_block + mweb, 'hash': '%064x' % block_hash,
+         'network': getattr(net, 'NAME', '')})
     success_expected = net.PARENT.POW_FUNC(bitcoin_data.block_header_type.pack(block['header'])) <= block['header']['bits'].target
-    if (not success and success_expected and not ignore_failure) or (success and not success_expected):
-        print('Block submittal result: %s (%r) Expected: %s' % (success, result, success_expected), file=sys.stderr)
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            if bitcoind_work.value['use_getblocktemplate']:
+                try:
+                    result = yield bitcoind.rpc_submitblock(hexed_block + mweb)
+                except jsonrpc.Error_for_code(-32601): # Method not found, for older litecoin versions
+                    result = yield bitcoind.rpc_getblocktemplate(dict(mode='submit', data=hexed_block))
+                success = result is None
+            else:
+                result = yield bitcoind.rpc_getmemorypool(hexed_block)
+                success = result
+        except Exception as e:
+            print('Error submitting block %064x (attempt %d, will retry in 10s): %s' %
+                  (block_hash, attempt, e), file=sys.stderr)
+            yield deferral.sleep(10)
+            continue
+        if (not success and success_expected and not ignore_failure) or (success and not success_expected):
+            print('Block submittal result: %s (%r) Expected: %s' % (success, result, success_expected), file=sys.stderr)
+        block_spool.clear_pending(spool_path)
+        defer.returnValue(None)
 
 def submit_block(block, ignore_failure, node):
     # fixme: in bitcoin/data.py, block_type needs to be updated to accept hex raw transactions

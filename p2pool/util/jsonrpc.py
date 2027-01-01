@@ -155,7 +155,7 @@ def _http_do(url, headers, timeout, method, params):
     if 'error' in resp and resp['error'] is not None:
         raise Error_for_code(resp['error']['code'])(resp['error']['message'], resp['error'].get('data', None))
     defer.returnValue(resp['result'])
-HTTPProxy = lambda url, headers={}, timeout=5: Proxy(lambda method, params: _http_do(url, headers, timeout, method, params))
+HTTPProxy = lambda url, headers={}, timeout=5: Proxy(lambda method, params: _http_do(url, headers, timeout, method, params).addTimeout(30, reactor))
 
 class HTTPServer(deferred_resource.DeferredResource):
     def __init__(self, provider):
