@@ -329,7 +329,7 @@ def submit_block_rpc(block, ignore_failure, bitcoind, bitcoind_work, net):
                   ''.join(block['txs'])
     if bitcoind_work.value['use_getblocktemplate']:
         try:
-            result = yield bitcoind.rpc_submitblock(hexed_block + bitcoind_work.value['mweb'])
+            result = yield bitcoind.rpc_submitblock(hexed_block + block.get('mweb', bitcoind_work.value.get('mweb', '')))
         except jsonrpc.Error_for_code(-32601): # Method not found, for older litecoin versions
             result = yield bitcoind.rpc_getblocktemplate(dict(mode='submit', data=hexed_block))
         success = result is None
