@@ -291,23 +291,7 @@ class BaseShare(object):
             height, last = tracker.get_height_and_last(share_data['previous_share_hash'])
             assert height >= net.REAL_CHAIN_LENGTH or last is None
             if height < net.TARGET_LOOKBEHIND:
-                # Bootstrap hardening: on a young chain, follow the hardest
-                # (lowest) target already present instead of MAX_TARGET.
-                if previous_share is None:
-                    pre_target3 = net.MAX_TARGET
-                else:
-                    hardest = previous_share.target
-                    cur = previous_share
-                    steps = 0
-                    while cur.previous_hash is not None and steps < net.TARGET_LOOKBEHIND:
-                        parent = tracker.items.get(cur.previous_hash)
-                        if parent is None:
-                            break
-                        if parent.target < hardest:
-                            hardest = parent.target
-                        cur = parent
-                        steps += 1
-                    pre_target3 = math.clip(hardest, (net.MIN_TARGET, net.MAX_TARGET))
+                pre_target3 = net.MAX_TARGET
             else:
                 attempts_per_second = get_pool_attempts_per_second(tracker, share_data['previous_share_hash'], net.TARGET_LOOKBEHIND, min_work=True, integer=True)
                 pre_target = 2**256//(net.SHARE_PERIOD*attempts_per_second) - 1 if attempts_per_second else 2**256-1
