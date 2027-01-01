@@ -524,7 +524,7 @@ class WorkerBridge(worker_interface.WorkerBridge):
                             print('Warning: block misses the eCash real-time target from the last template (%064x > %064x).' % (pow_hash, rtt_target))
                             print('The RTT loosens over time, so the node may still accept it; otherwise it will be parked.')
                         print()
-                    helper.submit_block(dict(header=header, txs=[new_hexed_gentx] + [tx["data"] if isinstance(tx, dict) and "data" in tx else binascii.hexlify(bitcoin_data.tx_type.pack(tx)).decode() for tx in other_transactions], mweb=mweb), False, self.node)
+                    helper.submit_block(dict(header=header, txs=[new_hexed_gentx] + [tx["data"] if isinstance(tx, dict) and "data" in tx else binascii.hexlify(bitcoin_data.tx_type.pack(tx)).decode() for tx in other_transactions], mweb=mweb), False, self.node, block_height=self.current_work.value['height'])
             except:
                 log.err(None, 'Error while processing potential block:')
             
