@@ -525,7 +525,7 @@ def install(web_root, new_root, node, wb, start_time, get_current_txouts, get_lo
             w = workers.get(uname)
             if w is None:
                 w = dict(
-                    username=uname, address=e.get('address'), ip=e.get('ip'),
+                    username=uname, address=e.get('address'),
                     difficulty=e.get('difficulty') or 0,
                     accepted=0, rejected=0, connections=0,
                     last_share_age_s=None, state='active', connected_s=0,
@@ -551,7 +551,7 @@ def install(web_root, new_root, node, wb, start_time, get_current_txouts, get_lo
         now = time.time()
         for e in list(_reg().values()):
             conns.append(dict(
-                id=e.get('id'), ip=e.get('ip'), username=e.get('username'),
+                id=e.get('id'), username=e.get('username'),
                 worker=e.get('worker'), address=e.get('address'),
                 difficulty=e.get('difficulty'), accepted=e.get('accepted', 0),
                 rejected=e.get('rejected', 0),
