@@ -528,7 +528,10 @@ class WorkerBridge(worker_interface.WorkerBridge):
             except:
                 log.err(None, 'Error while processing potential block:')
             
-            username, _, _, _ = self.get_user_details(username)
+            try:
+                username, _, _, _ = self.get_user_details(username)
+            except Exception:
+                pass
             assert header['previous_block'] == ba['previous_block']
             assert header['merkle_root'] == bitcoin_data.check_merkle_link(bitcoin_data.hash256(new_packed_gentx), merkle_link)
             assert header['bits'] == ba['bits']
