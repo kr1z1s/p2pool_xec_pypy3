@@ -39,6 +39,16 @@ pypy3 -m compileall -q p2pool
 
 The vendored `SOAPpy`, `wstools` and `nattraverso` directories are used from the source tree.
 
+## Native helpers (build on your machine)
+
+No precompiled `.so` libraries are shipped: shared objects are architecture/libc-specific. Install `gcc`, `make`, `libssl-dev`, then build locally:
+
+```bash
+./build_native.sh
+```
+
+This compiles `p2pool/util/libp2pool_fast.so` from the bundled `p2pool/util/p2pool_fast.c`.
+
 ## Daemon configuration (Bitcoin ABC / eCash)
 
 Example `xec.conf` (path can be any location passed to `--bitcoind-config-path`):

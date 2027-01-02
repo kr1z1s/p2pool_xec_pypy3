@@ -12,3 +12,13 @@ Makefile.local
 .coverage
 build/
 ltc_scrypt.so
+
+# Native build outputs (build on the target machine with ./build_native.sh)
+*.so
+*.so.*
+*.o
+*.a
+*.dylib
+*.dll
+*.pyd
+__pycache__/
