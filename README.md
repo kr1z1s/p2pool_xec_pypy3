@@ -39,15 +39,23 @@ pypy3 -m compileall -q p2pool
 
 The vendored `SOAPpy`, `wstools` and `nattraverso` directories are used from the source tree.
 
-## Native helpers (build on your machine)
+## Native libraries and coin PoW
 
-No precompiled `.so` libraries are shipped: shared objects are architecture/libc-specific. Install `gcc`, `make`, `libssl-dev`, then build locally:
+| Coin | `--net` | PoW hash | Native PoW library |
+|---|---|---|---|
+| eCash / Bitcoin ABC | `ecash` | SHA-256d (pure Python `p2pool.bitcoin.data.hash256`) | none |
+
+No coin-specific PoW `.so` is needed for eCash. The only native build in this
+repository is the optional fast-crypto helper `p2pool/util/p2pool_fast.c` →
+`p2pool/util/libp2pool_fast.so` (SHA-256d / Merkle / tx-parse acceleration,
+not PoW):
 
 ```bash
 ./build_native.sh
 ```
 
-This compiles `p2pool/util/libp2pool_fast.so` from the bundled `p2pool/util/p2pool_fast.c`.
+Requirements: `gcc`, `make`, `libssl-dev`. `*.so` outputs are git-ignored and
+must be rebuilt on each machine. Details: [`p2pool/util/README.md`](p2pool/util/README.md).
 
 ## Daemon configuration (Bitcoin ABC / eCash)
 
