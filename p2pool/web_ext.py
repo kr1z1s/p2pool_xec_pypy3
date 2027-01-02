@@ -447,7 +447,7 @@ def install(web_root, new_root, node, wb, start_time, get_current_txouts, get_lo
                     ver = ver.decode('utf-8', 'replace')
                 ct = getattr(peer, 'connected_at', None) or now
                 res.append(dict(
-                    address='%s:%i' % (host, int(port or 0)),
+                    address='hidden',
                     version=ver,
                     incoming=bool(getattr(peer, 'incoming', False)),
                     uptime=max(0.0, now - ct),
@@ -515,7 +515,7 @@ def install(web_root, new_root, node, wb, start_time, get_current_txouts, get_lo
             banscores = dict(node.p2p_node.banscores)
         except Exception:
             pass
-        return dict(banned_count=len(bans), bans=bans, banscores=banscores)
+        return dict(banned_count=len(bans), bans={}, banscores={})
 
     def _stratum_workers():
         workers = {}
@@ -637,7 +637,7 @@ def install(web_root, new_root, node, wb, start_time, get_current_txouts, get_lo
             except Exception:
                 conntime = 0.0
             peers.append(dict(
-                addr=p.get('addr') or '',
+                addr='hidden',
                 subver=p.get('subver') or '',
                 startingheight=p.get('startingheight'),
                 conntime=conntime,
@@ -672,11 +672,11 @@ def install(web_root, new_root, node, wb, start_time, get_current_txouts, get_lo
     web_root.putChild(b'sync_status', WebInterface(sync_status))
     web_root.putChild(b'best_share', WebInterface(best_share))
     web_root.putChild(b'luck_stats', WebInterface(luck_stats))
-    # security-hardening: disabled public endpoint peer_list
+    web_root.putChild(b'peer_list', WebInterface(peer_list))
     web_root.putChild(b'node_info', WebInterface(node_info))
     web_root.putChild(b'version_signaling', WebInterface(version_signaling))
     web_root.putChild(b'v36_status', WebInterface(v36_status))
-    # security-hardening: disabled public endpoint ban_stats
+    web_root.putChild(b'ban_stats', WebInterface(ban_stats))
     web_root.putChild(b'connected_miners', WebInterface(connected_miners))
     web_root.putChild(b'stratum_stats', WebInterface(stratum_stats))
     web_root.putChild(b'stratum_security', WebInterface(stratum_security))
@@ -684,11 +684,11 @@ def install(web_root, new_root, node, wb, start_time, get_current_txouts, get_lo
     web_root.putChild(b'miner_payouts', WebInterface(miner_payouts))
     web_root.putChild(b'merged_miner_payouts', WebInterface(merged_miner_payouts))
     web_root.putChild(b'current_merged_payouts', WebInterface(current_merged_payouts))
-    # security-hardening: disabled public endpoint merged_stats
+    web_root.putChild(b'merged_stats', WebInterface(merged_stats))
     web_root.putChild(b'recent_merged_blocks', WebInterface(lambda: []))
     web_root.putChild(b'discovered_merged_blocks', WebInterface(lambda: []))
-    # security-hardening: disabled public endpoint broadcaster_status
-    # security-hardening: disabled public endpoint merged_broadcaster_status
+    web_root.putChild(b'broadcaster_status', WebInterface(broadcaster_status))
+    web_root.putChild(b'merged_broadcaster_status', WebInterface(lambda: dict(enabled=False)))
     sc_root = resource.Resource()
     web_root.putChild(b'sharechain', sc_root)
 
