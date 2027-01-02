@@ -20,9 +20,9 @@ MAX_TARGET = 2**256//2**32 - 1
 PERSIST = True
 WORKER_PORT = 6339
 BOOTSTRAP_ADDRS = [
-        'p2p-usa.xyz',
-        'p2p-south.xyz',
-        'p2p-ekb.xyz',
+        'usa.p2p-spb.xyz',
+        'rov.p2p-spb.xyz',
+        'ekb.p2p-spb.xyz',
         'msk.p2pool.site',
         'nn.p2pool.site',
         ]

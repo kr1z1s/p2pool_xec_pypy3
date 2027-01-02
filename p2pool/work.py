@@ -468,7 +468,7 @@ class WorkerBridge(worker_interface.WorkerBridge):
             merkle_link = share_info['segwit_data']['txid_merkle_link']
         del other_transaction_hashes
 
-        if print_throttle is 0.0:
+        if print_throttle == 0.0:
             print_throttle = time.time()
         else:
             current_time = time.time()
